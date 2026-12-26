@@ -3,6 +3,9 @@
 A VR basketball game in Unity 6: score 18 points in two minutes, past a skeleton
 that jumps at your shots.
 
+**[Download the game for Windows](https://github.com/Plpforlife2027/full-court-countdown/releases/latest)**, unzip it and open
+`Full Court Countdown.exe`. You play with a keyboard and mouse, no headset needed.
+
 ![The same shot twice. First the skeleton jumps and blocks it. Then a pump fake makes the skeleton jump early, and the shot goes in.](docs/pump-fake.webp)
 
 *Real gameplay at normal speed, seen from the side. A test script moves the player's hands.*
@@ -37,22 +40,26 @@ that jumps at your shots.
 
 ## Try it
 
-No headset needed, and nothing else to download.
+[Download it](https://github.com/Plpforlife2027/full-court-countdown/releases/latest), or play it in Unity:
 
 1. Open the project in **Unity 6000.3** (6.3 LTS).
 2. Open `Assets/scenes/BasketballCourt 1.unity` and press Play.
 
-| | Keyboard, in the Unity editor | Headset |
+| | Keyboard and mouse | Headset |
 |---|---|---|
 | Move | W A S D | Thumbstick |
-| Look | Hold the right mouse button | Your head |
-| Grab the ball | Hold F (left hand) or G (right hand) | Grip |
-| Shoot | Let go | Throw it and let go |
+| Look | Mouse | Your head |
+| Pick up the ball | Hold the left button | Grip |
+| Shoot | Face the hoop and let go | Throw it and let go |
+| Pump fake | Hold the right button | Raise the ball |
 | Dunk, near the hoop | E while holding the ball | B on the right controller |
+| Pause and controls | Esc | |
 
-With the keyboard, the game aims for you, and about half the shots go in. With a
-headset, the aim is all yours.
+With a mouse, the game aims for you, and about half the shots go in. With a
+headset, the aim is all yours. The game picks the mode by itself when it starts
+([`DesktopPlayer`](Assets/Scripts/DesktopPlayer.cs)).
 
+To make a Windows build, use **Full Court > Build Windows Game**.
 The project is also set up for Meta Quest, through OpenXR on Android.
 
 ## What I'd do next
@@ -64,8 +71,8 @@ The project is also set up for Meta Quest, through OpenXR on Android.
 
 ## Credits
 
-The floor drawings are my own. The font is
+I made the floor drawings with an AI image tool. The font is
 [BoldPixels](https://yukipixels.itch.io/boldpixels) by Yūki, under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Built with Unity's
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Built with Unity's
 [XR Interaction Toolkit](https://docs.unity3d.com/Packages/com.unity.xr.interaction.toolkit@3.3/manual/index.html)
 and its samples.

@@ -3,9 +3,6 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
-#if UNITY_EDITOR
-using UnityEngine.XR.Interaction.Toolkit.Interactors;
-#endif
 
 [RequireComponent(typeof(Rigidbody), typeof(XRGrabInteractable))]
 public class BasketballPlay : MonoBehaviour
@@ -36,6 +33,8 @@ public class BasketballPlay : MonoBehaviour
     private float shotTime;
     private bool shotClockVisible;
     private Coroutine dunk;
+    private Coroutine aimedShot;
+    private DesktopPlayer desktop; // Only without a headset
 
     // A shot taken in time may still land after the clock runs out, but a stuck ball comes back.
     private const float LateShotSeconds = 4f;
@@ -48,9 +47,6 @@ public class BasketballPlay : MonoBehaviour
         controllerDunk.Enable();
         round.BasketScored += OnBasketScored;
         grab.selectExited.AddListener(OnBallReleased);
-#if UNITY_EDITOR
-        grab.selectExited.AddListener(OnKeyboardGripReleased);
-#endif
     }
 
     private void OnDisable()
@@ -61,79 +57,23 @@ public class BasketballPlay : MonoBehaviour
         CancelReleaseCheck();
         shotPending = false;
         musicSource.Stop();
-#if UNITY_EDITOR
-        grab.selectExited.RemoveListener(OnKeyboardGripReleased);
-        CancelKeyboardShot();
-        EndKeyboardGrab();
-#endif
+        CancelAimedShot();
     }
 
     private void OnDestroy() => controllerDunk.Dispose();
 
-#if UNITY_EDITOR
-    private const float KeyboardGrabRange = 2.75f;
-    private Coroutine keyboardShot;
-    private NearFarInteractor keyboardGrabHand;
-
-    private void UpdateKeyboardGrab()
+    /// <summary>A shot without a headset. The game aims, and about half go in.</summary>
+    public void ShootAtHoop()
     {
-        Keyboard keyboard = Keyboard.current;
-        if (keyboardGrabHand != null)
-        {
-            bool leftHand = keyboardGrabHand.handedness == InteractorHandedness.Left;
-            if (keyboard == null || !(leftHand ? keyboard.fKey : keyboard.gKey).isPressed)
-                EndKeyboardGrab();
-            return;
-        }
-
-        if (keyboard == null || grab.isSelected || player == null)
-            return;
-
-        bool leftPressed = keyboard.fKey.wasPressedThisFrame;
-        if (!leftPressed && !keyboard.gKey.wasPressedThisFrame)
-            return;
-        if ((ball.position - player.position).sqrMagnitude > KeyboardGrabRange * KeyboardGrabRange)
-            return;
-
-        InteractorHandedness hand = leftPressed ? InteractorHandedness.Left : InteractorHandedness.Right;
-        foreach (NearFarInteractor interactor in player.root.GetComponentsInChildren<NearFarInteractor>())
-        {
-            if (interactor.handedness != hand || !interactor.isActiveAndEnabled
-                || interactor.hasSelection || interactor.interactionManager == null)
-                continue;
-
-            interactor.StartManualInteraction((IXRSelectInteractable)grab);
-            if (interactor.isPerformingManualInteraction)
-                keyboardGrabHand = interactor;
-            break;
-        }
+        CancelAimedShot();
+        aimedShot = StartCoroutine(AimAtHoop());
     }
 
-    private void EndKeyboardGrab()
-    {
-        NearFarInteractor hand = keyboardGrabHand;
-        keyboardGrabHand = null;
-        if (hand != null && hand.interactionManager != null && hand.isPerformingManualInteraction)
-            hand.EndManualInteraction();
-    }
-
-    private void OnKeyboardGripReleased(UnityEngine.XR.Interaction.Toolkit.SelectExitEventArgs args)
-    {
-        Keyboard keyboard = Keyboard.current;
-        if (args.isCanceled || resettingBall || dunk != null || !round.IsPlaying
-            || keyboard == null
-            || (!keyboard.fKey.wasReleasedThisFrame && !keyboard.gKey.wasReleasedThisFrame))
-            return;
-
-        CancelKeyboardShot();
-        keyboardShot = StartCoroutine(AssistKeyboardShot());
-    }
-
-    private IEnumerator AssistKeyboardShot()
+    private IEnumerator AimAtHoop()
     {
         // XR applies its detach velocity in Late Update.
         yield return new WaitForEndOfFrame();
-        keyboardShot = null;
+        aimedShot = null;
 
         if (!round.IsPlaying || grab.isSelected || ball.isKinematic || upperGate == null)
             yield break;
@@ -163,15 +103,14 @@ public class BasketballPlay : MonoBehaviour
         MarkShot();
     }
 
-    private void CancelKeyboardShot()
+    private void CancelAimedShot()
     {
-        if (keyboardShot == null)
+        if (aimedShot == null)
             return;
 
-        StopCoroutine(keyboardShot);
-        keyboardShot = null;
+        StopCoroutine(aimedShot);
+        aimedShot = null;
     }
-#endif
 
     private void Awake()
     {
@@ -191,13 +130,19 @@ public class BasketballPlay : MonoBehaviour
         shotTime = possessionSeconds;
     }
 
+    private void Start()
+    {
+        if (DesktopPlayer.HeadsetFound)
+            return;
+
+        desktop = gameObject.AddComponent<DesktopPlayer>();
+        desktop.Begin(this, round, grab, player, upperGate);
+    }
+
     private void Update()
     {
         if (!round.IsPlaying)
         {
-#if UNITY_EDITOR
-            EndKeyboardGrab();
-#endif
             if (musicSource.isPlaying)
                 musicSource.Stop();
 
@@ -223,9 +168,6 @@ public class BasketballPlay : MonoBehaviour
         if (dunk != null)
             return;
 
-#if UNITY_EDITOR
-        UpdateKeyboardGrab();
-#endif
         shotTime -= Time.deltaTime;
         possessionDisplayChanged.Invoke(
             Mathf.CeilToInt(Mathf.Max(0f, shotTime)).ToString());
@@ -335,9 +277,7 @@ public class BasketballPlay : MonoBehaviour
 
         CancelReleaseCheck();
         FinishMissedShot();
-#if UNITY_EDITOR
-        CancelKeyboardShot();
-#endif
+        CancelAimedShot();
         resettingBall = true;
         ReleaseGrip();
         resettingBall = false;
@@ -388,9 +328,8 @@ public class BasketballPlay : MonoBehaviour
 
     private void ReleaseGrip()
     {
-#if UNITY_EDITOR
-        EndKeyboardGrab();
-#endif
+        if (desktop != null)
+            desktop.LetGo();
         if (grab.isSelected)
             grab.interactionManager.SelectExit(grab.firstInteractorSelecting, grab);
     }

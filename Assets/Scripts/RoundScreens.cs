@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 public class RoundScreens : MonoBehaviour
@@ -25,6 +26,12 @@ public class RoundScreens : MonoBehaviour
         }
 
         StartCoroutine(ReturnToCourt());
+    }
+
+    private void Update()
+    {
+        if (Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            Application.Quit();
     }
 
     private System.Collections.IEnumerator ReturnToCourt()

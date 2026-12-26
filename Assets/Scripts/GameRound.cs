@@ -18,6 +18,7 @@ public class GameRound : MonoBehaviour
     private int shotsTaken;
 
     public bool IsPlaying => state == RoundState.Playing;
+    public int PointsToWin => pointsToWin;
     public event System.Action BasketScored;
 
     private void Start()

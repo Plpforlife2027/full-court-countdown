@@ -6,3 +6,7 @@
 [Ll]ogs/
 [Uu]ser[Ss]ettings/
 *.apk
+
+# Made by Unity during a build
+/Assets/scenes/BasketballCourt 1/
+/Assets/scenes/BasketballCourt 1.meta
